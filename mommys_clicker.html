@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>MOMMYS CLICKER — Random Chaos Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0d0d1a; --glass:rgba(255,255,255,0.06); --glass-border:rgba(255,255,255,0.12);
+  --text:#f0eaff; --text-dim:#9988bb; --radius:18px;
+  --gold:#ffd700; --red:#ff3b5c; --green:#00e676; --cyan:#00e5ff; --pink:#ff6ec7;
+  --accent:#b06dff; --accent2:#7c4dff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+button{font-family:'Nunito',sans-serif;cursor:pointer;border:none}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.15);border-radius:3px}
+.screen{display:none;min-height:100vh}.screen.active{display:flex}
+
+#intro-screen{flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#2a006e 0%,#0d0d1a 70%)}
+.intro-particles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.intro-particle{position:absolute;animation:drift linear infinite;opacity:.15}
+@keyframes drift{from{transform:translateY(110vh) rotate(0deg);opacity:0}10%{opacity:.2}90%{opacity:.2}to{transform:translateY(-10vh) rotate(720deg);opacity:0}}
+.intro-logo{font-family:'Fredoka One',cursive;font-size:clamp(2.5rem,10vw,5rem);color:var(--gold);text-shadow:0 0 30px rgba(255,215,0,.6);text-align:center;line-height:1;position:relative;z-index:1;animation:logo-pop .8s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes logo-pop{from{transform:scale(.3) rotate(-10deg);opacity:0}to{transform:scale(1) rotate(0deg);opacity:1}}
+.intro-subtitle{font-size:clamp(.9rem,3vw,1.2rem);color:var(--pink);letter-spacing:3px;text-transform:uppercase;margin-top:8px;position:relative;z-index:1;animation:fade-in 1s .4s both}
+@keyframes fade-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.intro-avatar-row{display:flex;gap:10px;margin:20px 0;flex-wrap:wrap;justify-content:center;position:relative;z-index:1;animation:fade-in 1s .6s both}
+.intro-avatar{width:46px;height:46px;border-radius:50%;background:var(--glass);border:2px solid var(--glass-border);display:flex;align-items:center;justify-content:center;font-size:1.4rem;backdrop-filter:blur(8px);animation:float-bob 3s ease-in-out infinite}
+.intro-avatar:nth-child(odd){animation-delay:.5s}.intro-avatar:nth-child(3n){animation-delay:1s}
+@keyframes float-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.intro-btn-row{display:flex;flex-direction:column;align-items:center;gap:12px;position:relative;z-index:1;animation:fade-in 1s .8s both}
+.btn-play{padding:16px 56px;border-radius:50px;background:linear-gradient(135deg,#b06dff,#ff6ec7);color:white;font-size:1.4rem;font-weight:900;letter-spacing:2px;text-transform:uppercase;box-shadow:0 8px 30px rgba(176,109,255,.5);transition:all .2s;font-family:'Fredoka One',cursive}
+.btn-play:hover{transform:translateY(-3px) scale(1.05);box-shadow:0 14px 40px rgba(176,109,255,.7)}
+.btn-play:active{transform:scale(.97)}
+.btn-music-toggle{padding:10px 26px;border-radius:50px;background:var(--glass);border:1px solid var(--glass-border);color:var(--text);font-size:.9rem;font-weight:700;backdrop-filter:blur(8px);transition:all .2s;display:flex;align-items:center;gap:8px}
+.btn-music-toggle:hover{background:rgba(255,255,255,.12);transform:translateY(-2px)}
+.intro-hint{font-size:.72rem;color:var(--text-dim);letter-spacing:1px;text-align:center;padding:0 20px}
+.spacebar-hint{font-size:.68rem;color:var(--text-dim);background:rgba(255,255,255,.05);padding:4px 14px;border-radius:999px;border:1px solid var(--glass-border)}
+
+#game-screen{flex-direction:column;min-height:100vh}
+#game-bg{position:fixed;inset:0;z-index:0;transition:background .8s}
+#game-content{position:relative;z-index:1;display:grid;grid-template-columns:1fr 310px;grid-template-rows:auto 1fr;gap:10px;max-width:1040px;margin:0 auto;padding:10px;min-height:100vh}
+
+#hud{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius);backdrop-filter:blur(14px);flex-wrap:wrap;gap:8px}
+.hud-logo{font-family:'Fredoka One',cursive;font-size:1.2rem;color:var(--gold);text-shadow:0 0 12px rgba(255,215,0,.4)}
+.hud-stats{display:flex;gap:12px;flex-wrap:wrap}
+.hud-stat{display:flex;flex-direction:column;align-items:center}
+.hud-stat-label{font-size:.54rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:2px}
+.hud-stat-value{font-family:'Fredoka One',cursive;font-size:1rem;color:var(--accent)}
+.hud-music-btn{width:32px;height:32px;border-radius:50%;background:var(--glass);border:1px solid var(--glass-border);color:var(--text);font-size:.85rem;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.hud-music-btn:hover{background:rgba(255,255,255,.15);transform:scale(1.1)}
+
+#main-panel{display:flex;flex-direction:column;gap:10px}
+.points-card{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius);padding:14px 18px;backdrop-filter:blur(12px);text-align:center}
+.points-label{font-size:.6rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:3px}
+#pts-value{font-family:'Fredoka One',cursive;font-size:clamp(1.8rem,5vw,2.8rem);color:var(--accent);text-shadow:0 0 18px var(--accent);line-height:1.1}
+#pps-value{font-size:.8rem;color:var(--text-dim);margin-top:2px}
+
+.avatar-section{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius);padding:18px;backdrop-filter:blur(12px);display:flex;flex-direction:column;align-items:center;gap:12px}
+.world-title{font-family:'Fredoka One',cursive;font-size:.9rem;color:var(--accent);text-shadow:0 0 10px var(--accent);letter-spacing:1px}
+.avatar-ring-wrap{position:relative;width:140px;height:140px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.avatar-aura{position:absolute;inset:-12px;border-radius:50%;background:radial-gradient(circle,var(--accent) 0%,transparent 70%);opacity:.3;animation:pulse-aura 2.5s ease-in-out infinite;pointer-events:none}
+@keyframes pulse-aura{0%,100%{opacity:.3;transform:scale(1)}50%{opacity:.55;transform:scale(1.1)}}
+.avatar-ring{position:absolute;inset:-16px;border-radius:50%;border:1.5px solid var(--glass-border);animation:spin 10s linear infinite;pointer-events:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+#avatar-circle{position:absolute;inset:0;border-radius:50%;border:3px solid var(--accent);box-shadow:0 0 20px var(--accent),0 0 45px rgba(176,109,255,.12);background:linear-gradient(135deg,rgba(255,255,255,.04),rgba(255,255,255,.01));display:flex;align-items:center;justify-content:center;font-size:64px;transition:transform .08s,box-shadow .1s}
+#avatar-circle.clicked{transform:scale(.9);box-shadow:0 0 38px var(--accent),0 0 70px rgba(176,109,255,.28)}
+.spacebar-badge{font-size:.58rem;color:var(--text-dim);background:rgba(255,255,255,.05);border:1px solid var(--glass-border);border-radius:6px;padding:2px 8px;letter-spacing:1px}
+
+.prog-row{display:flex;justify-content:space-between;font-size:.65rem;color:var(--text-dim);width:100%}
+.prog-track{width:100%;height:6px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:4px;transition:width .4s;box-shadow:0 0 6px var(--accent)}
+.section-label{font-size:.56rem;color:var(--accent);text-transform:uppercase;letter-spacing:2px;text-align:center;opacity:.7}
+
+.skills-row{display:flex;gap:8px;width:100%}
+.skill-btn{flex:1;padding:9px 6px;border-radius:var(--radius);border:1px solid var(--glass-border);background:var(--glass);backdrop-filter:blur(8px);color:var(--text);display:flex;flex-direction:column;align-items:center;gap:3px;transition:all .2s;position:relative;overflow:hidden}
+.skill-btn:hover:not(.on-cd){border-color:var(--accent);box-shadow:0 0 12px var(--accent);transform:translateY(-2px)}
+.skill-btn.on-cd{opacity:.42;cursor:not-allowed}
+.skill-btn.active-skill{border-color:var(--gold);animation:skill-pulse .7s ease-in-out infinite}
+@keyframes skill-pulse{0%,100%{box-shadow:0 0 8px rgba(255,215,0,.4)}50%{box-shadow:0 0 22px rgba(255,215,0,.7)}}
+.skill-icon{font-size:1.3rem}.skill-name{font-size:.54rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--accent)}
+.skill-info{font-size:.56rem;color:var(--text-dim);text-align:center}
+.skill-cd-bar{position:absolute;bottom:0;left:0;height:3px;background:var(--accent);transition:width .1s linear}
+
+.worlds-row{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius);padding:10px 12px;backdrop-filter:blur(12px)}
+.worlds-title{font-size:.56rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:2px;margin-bottom:7px}
+.worlds-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.world-btn{padding:7px 3px;border-radius:10px;border:1px solid var(--glass-border);background:rgba(255,255,255,.04);color:var(--text);display:flex;flex-direction:column;align-items:center;gap:3px;transition:all .2s;font-size:.56rem;font-weight:700}
+.world-btn.current{border-color:var(--accent);background:rgba(176,109,255,.12);box-shadow:0 0 10px var(--accent)}
+.world-btn.locked{opacity:.33;cursor:not-allowed}
+.world-btn.unlocked:not(.current):hover{border-color:var(--accent);transform:translateY(-2px)}
+.world-btn-icon{font-size:1.3rem}.world-btn-name{color:var(--text-dim);font-size:.52rem}.world-btn-cost{color:var(--gold);font-size:.52rem}
+
+#shop-panel{display:flex;flex-direction:column;gap:8px}
+.shop-header{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius);padding:9px 13px;backdrop-filter:blur(12px);display:flex;justify-content:space-between;align-items:center}
+.shop-header-title{font-family:'Fredoka One',cursive;font-size:.9rem;color:var(--accent)}
+.shop-pps{font-size:.7rem;color:var(--text-dim)}
+.shop-scroll{display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 200px);overflow-y:auto;padding-right:3px}
+.shop-item{background:var(--glass);border:1px solid var(--glass-border);border-radius:16px;padding:14px 16px;backdrop-filter:blur(8px);display:flex;flex-direction:row;gap:12px;align-items:flex-start;cursor:pointer;transition:all .16s}
+.shop-item:hover.can-buy{border-color:rgba(176,109,255,.5);transform:translateX(-2px);box-shadow:3px 0 16px rgba(176,109,255,.2)}
+.shop-item.cant-buy{opacity:.45;cursor:not-allowed}
+.shop-item.maxed{opacity:.28;cursor:not-allowed;border-color:rgba(255,215,0,.18)}
+.shop-item-icon{font-size:2rem;line-height:1;flex-shrink:0;padding-top:2px}
+.shop-item-info{display:flex;flex-direction:column;gap:4px;flex:1;overflow:visible}
+.shop-item-name{font-size:.85rem;font-weight:800;line-height:1.3;color:var(--text);word-break:break-word}
+.shop-item-desc{font-size:.72rem;color:var(--accent);font-weight:700}
+.shop-item-count{font-size:.62rem;color:var(--text-dim)}
+.type-badge{display:inline-block;font-size:.54rem;font-weight:800;padding:2px 8px;border-radius:5px;text-transform:uppercase;letter-spacing:1px}
+.type-pps{background:rgba(0,229,255,.18);color:#00e5ff;border:1px solid rgba(0,229,255,.35)}
+.type-cv{background:rgba(255,215,0,.18);color:#ffd700;border:1px solid rgba(255,215,0,.35)}
+.shop-item-price-col{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0;width:70px}
+.shop-item-price-label{font-size:.55rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px}
+.shop-item-price{font-family:'Fredoka One',cursive;font-size:1rem;color:var(--gold);white-space:nowrap;text-align:right;text-shadow:0 0 8px rgba(255,215,0,.4)}
+.unlock-notice{font-size:.6rem;color:var(--gold);text-align:center;padding:5px;background:rgba(255,215,0,.05);border:1px solid rgba(255,215,0,.16);border-radius:9px}
+
+.float-txt{position:fixed;font-family:'Fredoka One',cursive;pointer-events:none;z-index:500;animation:float-up 1.1s ease-out forwards;font-size:.95rem;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+@keyframes float-up{0%{opacity:1;transform:translateY(0) scale(1)}60%{opacity:1;transform:translateY(-52px) scale(1.12)}100%{opacity:0;transform:translateY(-90px) scale(.8)}}
+
+#boss-overlay{position:fixed;inset:0;z-index:900;display:none;flex-direction:column;align-items:center;justify-content:center;animation:boss-flicker .4s ease-in-out infinite}
+#boss-overlay.visible{display:flex}
+@keyframes boss-flicker{0%,100%{background:rgba(180,0,0,.54)}50%{background:rgba(220,0,0,.64)}}
+.boss-alert-banner{background:var(--red);color:white;font-family:'Fredoka One',cursive;font-size:clamp(.9rem,4vw,1.4rem);padding:11px 22px;border-radius:999px;text-align:center;box-shadow:0 0 36px rgba(255,59,92,.7);animation:shake .2s ease-in-out infinite;margin-bottom:12px}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.boss-box{background:rgba(10,0,20,.93);border:2px solid var(--red);border-radius:22px;padding:22px 26px;text-align:center;max-width:370px;width:90%;box-shadow:0 0 55px rgba(255,59,92,.38)}
+.boss-avatar{font-size:4rem;margin-bottom:5px}.boss-name{font-family:'Fredoka One',cursive;font-size:1.5rem;color:var(--red);margin-bottom:3px}
+.boss-quote{font-size:.75rem;color:var(--text-dim);font-style:italic;margin-bottom:11px}
+#boss-click-btn{width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,#cc0033,#880022);border:4px solid var(--red);color:white;font-family:'Fredoka One',cursive;font-size:.85rem;box-shadow:0 0 28px rgba(255,59,92,.55);transition:transform .07s;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;margin:0 auto}
+#boss-click-btn:active{transform:scale(.87)}
+.boss-progress-track{width:100%;height:11px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden;margin-top:12px}
+.boss-progress-fill{height:100%;background:linear-gradient(90deg,#ff3b5c,#ff8a00);border-radius:6px;transition:width .07s linear;box-shadow:0 0 7px rgba(255,59,92,.48)}
+.boss-timer{font-family:'Fredoka One',cursive;font-size:1.1rem;color:var(--gold);margin-top:7px}
+.boss-clicks-needed{font-size:.72rem;color:var(--text-dim);margin-top:3px}
+
+#buff-banner{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:800;background:linear-gradient(135deg,rgba(0,230,118,.18),rgba(0,229,255,.18));border:1px solid var(--green);border-radius:999px;padding:8px 20px;font-family:'Fredoka One',cursive;font-size:.9rem;color:var(--green);text-shadow:0 0 10px var(--green);display:none;animation:fade-in .3s both;white-space:nowrap}
+#buff-banner.visible{display:block}
+
+#notif-area{position:fixed;top:14px;right:14px;z-index:700;display:flex;flex-direction:column;gap:5px;pointer-events:none}
+.notif-toast{padding:8px 14px;border-radius:11px;background:rgba(10,0,25,.93);border:1px solid var(--glass-border);backdrop-filter:blur(10px);font-size:.75rem;color:var(--text);animation:notif-in .3s ease,notif-out .4s ease 2.7s forwards;max-width:260px}
+.notif-toast.ok{border-color:var(--green);color:var(--green)}.notif-toast.warn{border-color:var(--gold);color:var(--gold)}
+.notif-toast.error{border-color:var(--red);color:var(--red)}.notif-toast.info{border-color:var(--cyan);color:var(--cyan)}
+@keyframes notif-in{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:translateX(0)}}
+@keyframes notif-out{from{opacity:1}to{opacity:0;transform:translateX(28px)}}
+
+@media(max-width:660px){
+  #game-content{grid-template-columns:1fr}
+  #shop-panel{grid-row:3}
+  .shop-scroll{max-height:320px}
+  #hud{flex-direction:column;align-items:flex-start}
+  .hud-stats{width:100%;justify-content:space-between}
+}
+</style>
+</head>
+<body>
+
+<div id="intro-screen" class="screen active">
+  <div class="intro-particles" id="intro-particles"></div>
+  <div style="font-size:4.5rem;animation:float-bob 3s ease-in-out infinite;margin-bottom:8px">🎀</div>
+  <div class="intro-logo">MOMMYS<br>CLICKER</div>
+  <div class="intro-subtitle">✨ Random Chaos Edition ✨</div>
+  <div class="intro-avatar-row" id="intro-avatars"></div>
+  <div class="intro-btn-row">
+    <button class="btn-play" id="btn-play">▶ JUGAR</button>
+    <button class="btn-music-toggle" id="btn-music-intro"><span id="music-icon-intro">🎵</span><span id="music-label-intro">Música: ON</span></button>
+    <div class="spacebar-hint">⌨️ Pulsa ESPACIO para clickear como una campeona</div>
+    <div class="intro-hint">9 mundos · 67 niveles · Jefes caóticos · Yuslany = mejoras infinitas</div>
+  </div>
+</div>
+
+<div id="game-screen" class="screen">
+  <div id="game-bg"></div>
+  <div id="game-content">
+    <div id="hud">
+      <div class="hud-logo">🎀 MOMMYS CLICKER</div>
+      <div class="hud-stats">
+        <div class="hud-stat"><span class="hud-stat-label">Puntos</span><span class="hud-stat-value" id="hud-pts">0</span></div>
+        <div class="hud-stat"><span class="hud-stat-label">Total</span><span class="hud-stat-value" id="hud-total">0</span></div>
+        <div class="hud-stat"><span class="hud-stat-label">Clics</span><span class="hud-stat-value" id="hud-clicks">0</span></div>
+        <div class="hud-stat"><span class="hud-stat-label">Buffs</span><span class="hud-stat-value" id="hud-buffs">0</span></div>
+      </div>
+      <button class="hud-music-btn" id="hud-music-btn">🎵</button>
+    </div>
+
+    <div id="main-panel">
+      <div class="points-card">
+        <div class="points-label">Puntos de Mommy</div>
+        <div id="pts-value">0</div>
+        <div id="pps-value">+0.0 pts/seg</div>
+      </div>
+      <div class="avatar-section">
+        <div class="world-title" id="world-title">🌸 Mundo 1 — Alba (Zen)</div>
+        <div class="avatar-ring-wrap" id="avatar-wrap">
+          <div class="avatar-aura"></div><div class="avatar-ring"></div>
+          <div id="avatar-circle">🧘</div>
+        </div>
+        <div class="spacebar-badge">⌨️ ESPACIO = clic turbo gratis</div>
+        <div style="width:100%;display:flex;flex-direction:column;gap:4px">
+          <div class="prog-row"><span id="prog-label-l">Nivel 1</span><span id="prog-label-r">—</span></div>
+          <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+          <div class="section-label" id="section-label">Sección: Payico</div>
+        </div>
+        <div style="display:flex;gap:14px;text-align:center">
+          <div><div style="font-size:.55rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:2px">Clic vale</div><div style="font-family:'Fredoka One',cursive;color:var(--accent);font-size:.95rem" id="click-val">1</div></div>
+          <div><div style="font-size:.55rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:2px">Buff activo</div><div style="font-family:'Fredoka One',cursive;color:var(--gold);font-size:.95rem" id="buff-timer">—</div></div>
+        </div>
+        <div class="skills-row">
+          <button class="skill-btn" id="btn-overcharge" onclick="activateOvercharge()">
+            <div class="skill-icon">⚡</div><div class="skill-name">Maria Juana</div>
+            <div class="skill-info" id="oc-status">Clic ×2 / 10s</div>
+            <div class="skill-cd-bar" id="oc-bar" style="width:0%"></div>
+          </button>
+          <button class="skill-btn" id="btn-frenzy" onclick="activateFrenzy()">
+            <div class="skill-icon">🔥</div><div class="skill-name">Tussy</div>
+            <div class="skill-info" id="fz-status">PPS ×3 / 8s</div>
+            <div class="skill-cd-bar" id="fz-bar" style="width:0%"></div>
+          </button>
+        </div>
+      </div>
+      <div class="worlds-row">
+        <div class="worlds-title">🌍 Universos de Madres — Compra la última mejora para desbloquear el siguiente</div>
+        <div class="worlds-grid" id="worlds-grid"></div>
+      </div>
+    </div>
+
+    <div id="shop-panel">
+      <div class="shop-header"><div class="shop-header-title">🛒 Tienda Paki</div><div class="shop-pps" id="shop-pps">+0 pts/s</div></div>
+      <div class="shop-scroll" id="shop-list"></div>
+    </div>
+  </div>
+</div>
+
+<div id="boss-overlay">
+  <div class="boss-alert-banner" id="boss-banner-text">⚠️ ¡PELIGRO!</div>
+  <div class="boss-box">
+    <div class="boss-avatar" id="boss-avatar-el">😈</div>
+    <div class="boss-name" id="boss-name-el">???</div>
+    <div class="boss-quote" id="boss-quote-el">"..."</div>
+    <button id="boss-click-btn" onclick="bossClick()"><div style="font-size:1.5rem">👊</div><div>¡GOLPEAR!</div><div style="font-size:.55rem;opacity:.7">o ESPACIO</div></button>
+    <div class="boss-progress-track"><div class="boss-progress-fill" id="boss-prog" style="width:0%"></div></div>
+    <div class="boss-timer" id="boss-timer-el">15s</div>
+    <div class="boss-clicks-needed" id="boss-clicks-el">0 / ?? clics</div>
+  </div>
+</div>
+
+<div id="buff-banner">⭐ MOMMIE BUFF ×5 — ¡A ARRASAR!</div>
+<div id="notif-area"></div>
+
+<script>
+/* ================================================================
+   MOMMYS CLICKER v3 — El Caos Organizado
+================================================================ */
+
+const MAX_UPG = 67;
+const YUSLANY = 8;
+
+const WORLDS = [
+  // MUNDO 0 — Alba. Primer mundo, barato para aprender
+  {id:0,name:"Alba (Zen)",person:"Alba",emoji:"🧘",accent:"#a8e6cf",accent2:"#3d9970",bg1:"#071a10",bg2:"#0d2e1c",particles:["🍵","🌿","☯️","🌸","🕯️"],upgrades:[
+    {id:"matcha",    icon:"🍵",name:"Té Matcha",           bp:15,        pps:0,      cv:0.3,   type:"cv",  desc:"+0.3 por clic"},
+    {id:"yoga",      icon:"🧘",name:"Clase de Yoga",        bp:60,        pps:0.35,   cv:0,     type:"pps", desc:"+0.35 pts/s"},
+    {id:"incienso",  icon:"🕯️",name:"Incienso Premium",     bp:200,       pps:0,      cv:1.2,   type:"cv",  desc:"+1.2 por clic"},
+    {id:"matbook",   icon:"💻",name:"Matbook Pro",           bp:700,       pps:2.5,    cv:0,     type:"pps", desc:"+2.5 pts/s"},
+    {id:"cristales", icon:"💎",name:"Cristales Curativos",   bp:2000,      pps:0,      cv:4,     type:"cv",  desc:"+4 por clic"},
+    {id:"meditapp",  icon:"📿",name:"App de Meditación",     bp:6000,      pps:12,     cv:0,     type:"pps", desc:"+12 pts/s"},
+    {id:"retiro",    icon:"🌄",name:"Retiro Espiritual",     bp:15000,     pps:0,      cv:18,    type:"cv",  desc:"+18 por clic"},
+    {id:"maestro",   icon:"🙏",name:"Maestro Zen en Casa",   bp:40000,     pps:55,     cv:0,     type:"pps", desc:"+55 pts/s"},
+    {id:"mandala",   icon:"🎨",name:"Mandala Gigante",       bp:100000,    pps:0,      cv:90,    type:"cv",  desc:"+90 por clic"},
+    {id:"jardin",    icon:"🌱",name:"Jardín Japonés",        bp:250000,    pps:220,    cv:0,     type:"pps", desc:"+220 pts/s"},
+    {id:"taichi",    icon:"🥋",name:"Clase Tai-Chi VIP",     bp:600000,    pps:0,      cv:400,   type:"cv",  desc:"+400 por clic"},
+    {id:"fuente",    icon:"⛲",name:"Fuente de la Calma",    bp:1500000,   pps:900,    cv:0,     type:"pps", desc:"+900 pts/s"},
+    {id:"pagoda",    icon:"🏯",name:"Pagoda Personal",       bp:4000000,   pps:0,      cv:1600,  type:"cv",  desc:"+1600 por clic"},
+    {id:"guru",      icon:"👁️",name:"Ser tu Propio Gurú",    bp:10000000,  pps:3500,   cv:0,     type:"pps", desc:"+3500 pts/s"},
+    {id:"nirvana",   icon:"✨",name:"Nirvana en Descuento",  bp:30000000,  pps:0,      cv:7000,  type:"cv",  desc:"+7000 por clic"},
+  ]},
+  // MUNDO 1 — Ineba. Llegas con ~30M+, los precios reflejan eso
+  {id:1,name:"Ineba (Granjera)",person:"Ineba",emoji:"👩‍🌾",accent:"#ffcc02",accent2:"#e67e00",bg1:"#1a1200",bg2:"#2e1f00",particles:["🌾","🥕","🐔","🚜","🌻"],upgrades:[
+    {id:"huerto",       icon:"🥕",name:"Huerto Bio",              bp:5000000,   pps:0.15,   cv:0,     type:"pps", desc:"+0.15 pts/s"},
+    {id:"gallinas",     icon:"🐔",name:"Gallinas Felices",         bp:12000000,  pps:0,      cv:0.4,   type:"cv",  desc:"+0.4 por clic"},
+    {id:"tractor",      icon:"🚜",name:"Tractor Pro",              bp:28000000,  pps:1.4,    cv:0,     type:"pps", desc:"+1.4 pts/s"},
+    {id:"granero",      icon:"🏚️",name:"Granero Enorme",           bp:60000000,  pps:0,      cv:3,     type:"cv",  desc:"+3 por clic"},
+    {id:"abono",        icon:"💩",name:"Abono Mágico (¿Qué?)",    bp:130000000, pps:7,      cv:0,     type:"pps", desc:"+7 pts/s"},
+    {id:"cosechadora",  icon:"🌾",name:"Cosechadora XL",           bp:280000000, pps:0,      cv:14,    type:"cv",  desc:"+14 por clic"},
+    {id:"tomates",      icon:"🍅",name:"Tomates Revolucionarios",  bp:600000000, pps:33,     cv:0,     type:"pps", desc:"+33 pts/s"},
+    {id:"invernadero",  icon:"🌡️",name:"Invernadero High-Tech",    bp:1.3e9,     pps:0,      cv:60,    type:"cv",  desc:"+60 por clic"},
+    {id:"toro",         icon:"🐂",name:"El Toro Manolo",           bp:2.8e9,     pps:130,    cv:0,     type:"pps", desc:"+130 pts/s"},
+    {id:"dron_campo",   icon:"🚁",name:"Dron Sembrador",           bp:6e9,       pps:0,      cv:240,   type:"cv",  desc:"+240 por clic"},
+    {id:"silo",         icon:"🗼",name:"Silo Industrial",          bp:1.3e10,    pps:520,    cv:0,     type:"pps", desc:"+520 pts/s"},
+    {id:"queso_granja", icon:"🧀",name:"Producción de Queso",      bp:2.8e10,    pps:0,      cv:950,   type:"cv",  desc:"+950 por clic"},
+    {id:"cerdos",       icon:"🐷",name:"Granja de Cerdos VIP",     bp:6e10,      pps:2000,   cv:0,     type:"pps", desc:"+2000 pts/s"},
+    {id:"cosecha_ia",   icon:"🤖",name:"IA de Cosecha",            bp:1.3e11,    pps:0,      cv:4000,  type:"cv",  desc:"+4000 por clic"},
+    {id:"satelite_agro",icon:"🛰️",name:"Satélite Agrícola",        bp:3e11,      pps:8000,   cv:0,     type:"pps", desc:"+8000 pts/s"},
+  ]},
+  // MUNDO 2 — Mónica. Llegas con ~300B+
+  {id:2,name:"Mónica (Médico)",person:"Mónica",emoji:"👩‍⚕️",accent:"#74d7f7",accent2:"#0080cc",bg1:"#001525",bg2:"#002540",particles:["💊","🩺","💉","🧬","❤️"],upgrades:[
+    {id:"esteto",      icon:"🩺",name:"Estetoscopio de Oro",           bp:5e10,      pps:0.3,    cv:0,     type:"pps", desc:"+0.3 pts/s"},
+    {id:"vitaminas",   icon:"💊",name:"Vitaminas Cósmicas",            bp:1.2e11,    pps:0,      cv:0.7,   type:"cv",  desc:"+0.7 por clic"},
+    {id:"jeringa",     icon:"💉",name:"Jeringa Pro-Plus",              bp:2.8e11,    pps:2,      cv:0,     type:"pps", desc:"+2 pts/s"},
+    {id:"clinica",     icon:"🏥",name:"Clínica Privada",               bp:6e11,      pps:0,      cv:4.5,   type:"cv",  desc:"+4.5 por clic"},
+    {id:"scanner",     icon:"🔬",name:"Scanner Cuántico",              bp:1.3e12,    pps:11,     cv:0,     type:"pps", desc:"+11 pts/s"},
+    {id:"robot_quirur",icon:"🤖",name:"Robot Quirúrgico",              bp:2.8e12,    pps:0,      cv:22,    type:"cv",  desc:"+22 por clic"},
+    {id:"laboratorio", icon:"🧪",name:"Laboratorio de Élite",          bp:6e12,      pps:55,     cv:0,     type:"pps", desc:"+55 pts/s"},
+    {id:"xavi",        icon:"🙋‍♂️",name:"Contratar a Xavi (el esclavo)", bp:1.3e13,    pps:0,      cv:100,   type:"cv",  desc:"+100 por clic (Xavi trabaja)"},
+    {id:"helicoptero", icon:"🚁",name:"Helicóptero Médico",            bp:2.8e13,    pps:220,    cv:0,     type:"pps", desc:"+220 pts/s"},
+    {id:"hospital",    icon:"🏨",name:"Hospital Privado VIP",          bp:6e13,      pps:0,      cv:420,   type:"cv",  desc:"+420 por clic"},
+    {id:"farmacia",    icon:"💊",name:"Cadena de Farmacias",           bp:1.3e14,    pps:880,    cv:0,     type:"pps", desc:"+880 pts/s"},
+    {id:"seguro",      icon:"📋",name:"Seguro de Todo (y de Xavi)",    bp:2.8e14,    pps:0,      cv:1700,  type:"cv",  desc:"+1700 por clic"},
+    {id:"clonar_xavi", icon:"🧬",name:"Clonar a Xavi ×10",            bp:6e14,      pps:3500,   cv:0,     type:"pps", desc:"+3500 pts/s (10 Xavis)"},
+    {id:"bigpharma",   icon:"💰",name:"Big Pharma Personal",           bp:1.3e15,    pps:0,      cv:7000,  type:"cv",  desc:"+7000 por clic"},
+    {id:"inmortalidad",icon:"♾️",name:"Pócima de Inmortalidad",        bp:3e15,      pps:14000,  cv:0,     type:"pps", desc:"+14000 pts/s"},
+  ]},
+  // MUNDO 3 — Susana. Llegas con ~3T+
+  {id:3,name:"Susana (Party)",person:"Susana",emoji:"🎉",accent:"#ff6ec7",accent2:"#c2185b",bg1:"#200012",bg2:"#35001e",particles:["🎊","🥂","💃","🎶","🪩"],upgrades:[
+    {id:"vip",         icon:"🥂",name:"VIP Pass Eterno",             bp:5e14,      pps:0.6,    cv:0,     type:"pps", desc:"+0.6 pts/s"},
+    {id:"shots",       icon:"🥃",name:"Ronda de Shots",              bp:1.2e15,    pps:0,      cv:1.4,   type:"cv",  desc:"+1.4 por clic"},
+    {id:"dj",          icon:"🎧",name:"Mesa DJ Profesional",         bp:2.8e15,    pps:4,      cv:0,     type:"pps", desc:"+4 pts/s"},
+    {id:"altavoces",   icon:"🔊",name:"Altavoces 5000W",             bp:6e15,      pps:0,      cv:8,     type:"cv",  desc:"+8 por clic"},
+    {id:"confetti",    icon:"🎊",name:"Cañón Confetti XXL",          bp:1.3e16,    pps:20,     cv:0,     type:"pps", desc:"+20 pts/s"},
+    {id:"photobooth",  icon:"📸",name:"Photobooth Instagrameable",   bp:2.8e16,    pps:0,      cv:40,    type:"cv",  desc:"+40 por clic"},
+    {id:"limusina",    icon:"🚗",name:"Limusina con Jacuzzi",        bp:6e16,      pps:85,     cv:0,     type:"pps", desc:"+85 pts/s"},
+    {id:"bartender",   icon:"🍹",name:"Bartender Estrella Michelin", bp:1.3e17,    pps:0,      cv:165,   type:"cv",  desc:"+165 por clic"},
+    {id:"fuegos",      icon:"🎆",name:"Fuegos Artificiales",         bp:2.8e17,    pps:340,    cv:0,     type:"pps", desc:"+340 pts/s"},
+    {id:"afterparty",  icon:"🌅",name:"Afterparty en Ibiza",         bp:6e17,      pps:0,      cv:660,   type:"cv",  desc:"+660 por clic"},
+    {id:"residencia",  icon:"🏨",name:"Residencia en Pachá",         bp:1.3e18,    pps:1360,   cv:0,     type:"pps", desc:"+1360 pts/s"},
+    {id:"yate",        icon:"⛵",name:"Yate-Discoteca",              bp:2.8e18,    pps:0,      cv:2700,  type:"cv",  desc:"+2700 por clic"},
+    {id:"isla_privada",icon:"🏝️",name:"Isla Privada de Fiestas",     bp:6e18,      pps:5600,   cv:0,     type:"pps", desc:"+5600 pts/s"},
+    {id:"planeta_party",icon:"🪐",name:"Planeta Fiesta",             bp:1.3e19,    pps:0,      cv:11000, type:"cv",  desc:"+11000 por clic"},
+    {id:"dios_fiesta", icon:"🎶",name:"Diosa de la Fiesta",          bp:3e19,      pps:22400,  cv:0,     type:"pps", desc:"+22400 pts/s"},
+  ]},
+  // MUNDO 4 — Manuel. Llegas con ~30Q+
+  {id:4,name:"Manuel (Hispano-Vene)",person:"Manuel",emoji:"🌮",accent:"#ffa630",accent2:"#c56000",bg1:"#1f0a00",bg2:"#301200",particles:["🫓","🍕","💤","🏖️","🎺"],upgrades:[
+    {id:"pan",          icon:"🫓",name:"Tortilla con Harina PAN",      bp:5e18,      pps:1,      cv:0,     type:"pps", desc:"+1 pts/s"},
+    {id:"siesta",       icon:"💤",name:"Siesta de 5 min (y pico)",     bp:1.2e19,    pps:0,      cv:2.5,   type:"cv",  desc:"+2.5 por clic"},
+    {id:"pabellon",     icon:"🍛",name:"Pabellón Criollo Deluxe",      bp:2.8e19,    pps:6.5,    cv:0,     type:"pps", desc:"+6.5 pts/s"},
+    {id:"bandera_dual", icon:"🏴",name:"Bandera Dual ES+VE",           bp:6e19,      pps:0,      cv:13,    type:"cv",  desc:"+13 por clic"},
+    {id:"telesur",      icon:"📺",name:"Telesur en Loop Infinito",     bp:1.3e20,    pps:30,     cv:0,     type:"pps", desc:"+30 pts/s"},
+    {id:"arepa_ninja",  icon:"🥷",name:"Ninja de las Arepas",          bp:2.8e20,    pps:0,      cv:58,    type:"cv",  desc:"+58 por clic"},
+    {id:"chiringuito",  icon:"🏖️",name:"Chiringuito en la Playa",      bp:6e20,      pps:120,    cv:0,     type:"pps", desc:"+120 pts/s"},
+    {id:"telepizza_vene",icon:"🍕",name:"Telepizza de Pabellón",       bp:1.3e21,    pps:0,      cv:235,   type:"cv",  desc:"+235 por clic"},
+    {id:"pasaporte",    icon:"📘",name:"Pasaporte con 47 Sellos",      bp:2.8e21,    pps:480,    cv:0,     type:"pps", desc:"+480 pts/s"},
+    {id:"loteria_ccs",  icon:"🎰",name:"Lotería de Caracas",           bp:6e21,      pps:0,      cv:940,   type:"cv",  desc:"+940 por clic"},
+    {id:"petrodolares", icon:"🛢️",name:"Petrodólares Caseros",         bp:1.3e22,    pps:1920,   cv:0,     type:"pps", desc:"+1920 pts/s"},
+    {id:"tamales",      icon:"🌽",name:"Fábrica de Tamales",           bp:2.8e22,    pps:0,      cv:3800,  type:"cv",  desc:"+3800 por clic"},
+    {id:"joropo",       icon:"🎵",name:"Academia de Joropo Online",    bp:6e22,      pps:7680,   cv:0,     type:"pps", desc:"+7680 pts/s"},
+    {id:"cachapa",      icon:"🥞",name:"Cachapas Industriales",        bp:1.3e23,    pps:0,      cv:15000, type:"cv",  desc:"+15000 por clic"},
+    {id:"patria",       icon:"❤️",name:"'Patria o Muerte' (?)",        bp:3e23,      pps:30720,  cv:0,     type:"pps", desc:"+30720 pts/s"},
+  ]},
+  // MUNDO 5 — Wendy. Llegas con ~300Sx+
+  {id:5,name:"Wendy (Ecuador)",person:"Wendy",emoji:"🌿",accent:"#7ed957",accent2:"#3d8b00",bg1:"#071500",bg2:"#102200",particles:["🍌","🥘","🌊","🌺","🦜"],upgrades:[
+    {id:"platanos",     icon:"🍌",name:"Plátanos Fritos",                 bp:5e22,      pps:1.5,    cv:0,     type:"pps", desc:"+1.5 pts/s"},
+    {id:"chifles",      icon:"🌿",name:"Chifles Premium",                 bp:1.2e23,    pps:0,      cv:3.5,   type:"cv",  desc:"+3.5 por clic"},
+    {id:"encebollado",  icon:"🥘",name:"Encebollado Épico",               bp:2.8e23,    pps:8.5,    cv:0,     type:"pps", desc:"+8.5 pts/s"},
+    {id:"canelazo",     icon:"🍵",name:"Canelazo Caliente",               bp:6e23,      pps:0,      cv:17,    type:"cv",  desc:"+17 por clic"},
+    {id:"guanabana",    icon:"🍈",name:"Guanábana Mágica",                bp:1.3e24,    pps:36,     cv:0,     type:"pps", desc:"+36 pts/s"},
+    {id:"cacao_exp",    icon:"🍫",name:"Exportación de Cacao",            bp:2.8e24,    pps:0,      cv:70,    type:"cv",  desc:"+70 por clic"},
+    {id:"sombrero",     icon:"🎩",name:"Sombrero de Paja Toquilla",       bp:6e24,      pps:145,    cv:0,     type:"pps", desc:"+145 pts/s"},
+    {id:"manta_playa",  icon:"🌊",name:"Playa de Manta VIP",              bp:1.3e25,    pps:0,      cv:285,   type:"cv",  desc:"+285 por clic"},
+    {id:"galapagos",    icon:"🐢",name:"Tortugas de Galápagos",           bp:2.8e25,    pps:580,    cv:0,     type:"pps", desc:"+580 pts/s"},
+    {id:"petroleo_ec",  icon:"⛽",name:"Petróleo Ecuatoriano",            bp:6e25,      pps:0,      cv:1140,  type:"cv",  desc:"+1140 por clic"},
+    {id:"banco_austro", icon:"🏦",name:"Banco del Austro",               bp:1.3e26,    pps:2320,   cv:0,     type:"pps", desc:"+2320 pts/s"},
+    {id:"rosas",        icon:"🌹",name:"Exportación de Rosas",            bp:2.8e26,    pps:0,      cv:4600,  type:"cv",  desc:"+4600 por clic"},
+    {id:"yaguarlocro",  icon:"🍲",name:"Yaguarlocro Infinito",            bp:6e26,      pps:9280,   cv:0,     type:"pps", desc:"+9280 pts/s"},
+    {id:"mitad_mundo",  icon:"🌐",name:"Dueña de la Mitad del Mundo",     bp:1.3e27,    pps:0,      cv:18500, type:"cv",  desc:"+18500 por clic"},
+    {id:"condor",       icon:"🦅",name:"Cóndor Guardaespaldas Personal",  bp:3e27,      pps:37120,  cv:0,     type:"pps", desc:"+37120 pts/s"},
+  ]},
+  // MUNDO 6 — Mertxem. Llegas con ~3Oc+
+  {id:6,name:"Mertxem (Charcutería)",person:"Mertxem",emoji:"🥩",accent:"#e07b54",accent2:"#a33a00",bg1:"#1a0800",bg2:"#2d1000",particles:["🥩","🧀","🍷","🫙","🔪"],upgrades:[
+    {id:"jamon5j",      icon:"🥩",name:"Jamón Ibérico 5J",             bp:5e26,      pps:2.5,    cv:0,     type:"pps", desc:"+2.5 pts/s"},
+    {id:"chorizo",      icon:"🌶️",name:"Chorizo de Pamplona",          bp:1.2e27,    pps:0,      cv:5.5,   type:"cv",  desc:"+5.5 por clic"},
+    {id:"embutidos",    icon:"🫙",name:"Surtido de Embutidos",          bp:2.8e27,    pps:13,     cv:0,     type:"pps", desc:"+13 pts/s"},
+    {id:"cuchillo_jam", icon:"🔪",name:"Cuchillo Jamonero de Lujo",     bp:6e27,      pps:0,      cv:27,    type:"cv",  desc:"+27 por clic"},
+    {id:"salchichon",   icon:"🥖",name:"Salchichón Especial",           bp:1.3e28,    pps:56,     cv:0,     type:"pps", desc:"+56 pts/s"},
+    {id:"bodega_queso", icon:"🧀",name:"Bodega de Quesos Añejos",       bp:2.8e28,    pps:0,      cv:110,   type:"cv",  desc:"+110 por clic"},
+    {id:"botifarra",    icon:"🌭",name:"Botifarra Artesanal",           bp:6e28,      pps:225,    cv:0,     type:"pps", desc:"+225 pts/s"},
+    {id:"lomo_emb",     icon:"🥩",name:"Lomo Embuchado VIP",            bp:1.3e29,    pps:0,      cv:445,   type:"cv",  desc:"+445 por clic"},
+    {id:"presa",        icon:"🍖",name:"Presa Ibérica de Bellota",      bp:2.8e29,    pps:900,    cv:0,     type:"pps", desc:"+900 pts/s"},
+    {id:"vino_crianza", icon:"🍷",name:"Vino Crianza 20 años",          bp:6e29,      pps:0,      cv:1780,  type:"cv",  desc:"+1780 por clic"},
+    {id:"morcilla",     icon:"⚫",name:"Morcilla de Burgos Premium",    bp:1.3e30,    pps:3600,   cv:0,     type:"pps", desc:"+3600 pts/s"},
+    {id:"paletilla",    icon:"🦴",name:"Paletilla con Denominación",    bp:2.8e30,    pps:0,      cv:7150,  type:"cv",  desc:"+7150 por clic"},
+    {id:"museo_jamon",  icon:"🏛️",name:"Museo del Jamón™",              bp:6e30,      pps:14400,  cv:0,     type:"pps", desc:"+14400 pts/s"},
+    {id:"franquicia",   icon:"🏪",name:"Franquicia Mundial",            bp:1.3e31,    pps:0,      cv:28750, type:"cv",  desc:"+28750 por clic"},
+    {id:"dios_jamon",   icon:"👑",name:"Dios del Jamón Universal",      bp:3e31,      pps:57600,  cv:0,     type:"pps", desc:"+57600 pts/s"},
+  ]},
+  // MUNDO 7 — Raquel. Llegas con ~30Nd+
+  {id:7,name:"Raquel (Tech)",person:"Raquel",emoji:"🖥️",accent:"#00e5ff",accent2:"#0080a0",bg1:"#000d1a",bg2:"#00162e",particles:["💻","⚙️","🔋","📡","💾"],upgrades:[
+    {id:"pcgaming",     icon:"🖥️",name:"PC Gaming Ultra RGB",              bp:5e30,      pps:4,      cv:0,     type:"pps", desc:"+4 pts/s"},
+    {id:"raton12k",     icon:"🖱️",name:"Ratón de 12000 DPI",              bp:1.2e31,    pps:0,      cv:9,     type:"cv",  desc:"+9 por clic"},
+    {id:"crypto",       icon:"💰",name:"Minado de Crypto (shhh)",          bp:2.8e31,    pps:21,     cv:0,     type:"pps", desc:"+21 pts/s"},
+    {id:"gadgets",      icon:"📱",name:"Gadgets Pro Series",               bp:6e31,      pps:0,      cv:43,    type:"cv",  desc:"+43 por clic"},
+    {id:"fibra100g",    icon:"📡",name:"Fibra Óptica 100G",                bp:1.3e32,    pps:88,     cv:0,     type:"pps", desc:"+88 pts/s"},
+    {id:"server_rack",  icon:"🗄️",name:"Rack de Servidores Casero",        bp:2.8e32,    pps:0,      cv:175,   type:"cv",  desc:"+175 por clic"},
+    {id:"ia_memes",     icon:"🤖",name:"IA Entrenada en Memes",            bp:6e32,      pps:352,    cv:0,     type:"pps", desc:"+352 pts/s"},
+    {id:"datacenter",   icon:"🏢",name:"Data Center en el Garaje",         bp:1.3e33,    pps:0,      cv:700,   type:"cv",  desc:"+700 por clic"},
+    {id:"quantum_pc",   icon:"⚛️",name:"PC Cuántico Roto",                 bp:2.8e33,    pps:1408,   cv:0,     type:"pps", desc:"+1408 pts/s"},
+    {id:"starlink",     icon:"🛰️",name:"Starlink Personal",                bp:6e33,      pps:0,      cv:2800,  type:"cv",  desc:"+2800 por clic"},
+    {id:"robot_asist",  icon:"🦾",name:"Robot Asistente con Actitud",      bp:1.3e34,    pps:5632,   cv:0,     type:"pps", desc:"+5632 pts/s"},
+    {id:"metaverso",    icon:"🥽",name:"Metaverso Personal (vacío)",       bp:2.8e34,    pps:0,      cv:11200, type:"cv",  desc:"+11200 por clic"},
+    {id:"agencia_ia",   icon:"🧠",name:"Agencia de IAs",                   bp:6e34,      pps:22528,  cv:0,     type:"pps", desc:"+22528 pts/s"},
+    {id:"nasa_hack",    icon:"🚀",name:"Hackear la NASA (por broma)",      bp:1.3e35,    pps:0,      cv:45000, type:"cv",  desc:"+45000 por clic"},
+    {id:"matrix",       icon:"💊",name:"Pastilla Roja del Matrix",         bp:3e35,      pps:90112,  cv:0,     type:"pps", desc:"+90112 pts/s"},
+  ]},
+  // MUNDO 8 — Yuslany. Final, INFINITO, llegas con ~3Dc+
+  {id:8,name:"Yuslany (Final World)",person:"Yuslany",emoji:"👑",accent:"#ffd700",accent2:"#cc8800",bg1:"#1a1000",bg2:"#2d1c00",particles:["🫓","⭐","🌟","💛","🏔️"],upgrades:[
+    {id:"arepa_todo",   icon:"🫓",name:"Arepa Con Todo",              bp:5e34,      pps:7,      cv:0,     type:"pps", desc:"+7 pts/s"},
+    {id:"arepa_frita",  icon:"🍳",name:"Arepa Frita Deluxe",          bp:1.2e35,    pps:0,      cv:16,    type:"cv",  desc:"+16 por clic"},
+    {id:"pan_oro",      icon:"⭐",name:"Harina P.A.N de Oro",         bp:2.8e35,    pps:38,     cv:0,     type:"pps", desc:"+38 pts/s"},
+    {id:"catia",        icon:"🏙️",name:"Esquina de Catia Propia",     bp:6e35,      pps:0,      cv:78,    type:"cv",  desc:"+78 por clic"},
+    {id:"pernil",       icon:"🍖",name:"Pernil de Navidad Eterno",    bp:1.3e36,    pps:160,    cv:0,     type:"pps", desc:"+160 pts/s"},
+    {id:"maq_arepa",    icon:"🏭",name:"Máquina Arepas Industrial",   bp:2.8e36,    pps:0,      cv:315,   type:"cv",  desc:"+315 por clic"},
+    {id:"tequeno",      icon:"🧀",name:"Tequeños Infinitos",          bp:6e36,      pps:640,    cv:0,     type:"pps", desc:"+640 pts/s"},
+    {id:"hallaca",      icon:"🌽",name:"Hallaca de Lujo Especial",    bp:1.3e37,    pps:0,      cv:1270,  type:"cv",  desc:"+1270 por clic"},
+    {id:"beso_coco",    icon:"🥥",name:"Besito de Coco Gigante",      bp:2.8e37,    pps:2560,   cv:0,     type:"pps", desc:"+2560 pts/s"},
+    {id:"pabellon_d",   icon:"🏅",name:"Pabellón Dorado",             bp:6e37,      pps:0,      cv:5100,  type:"cv",  desc:"+5100 por clic"},
+    {id:"salto_angel",  icon:"🌊",name:"Salto Ángel Personal",        bp:1.3e38,    pps:10240,  cv:0,     type:"pps", desc:"+10240 pts/s"},
+    {id:"alo_pres",     icon:"📻",name:"Aló Presidente Privado",      bp:2.8e38,    pps:0,      cv:20480, type:"cv",  desc:"+20480 por clic"},
+    {id:"universo_pan", icon:"🌌",name:"Universo de Harina PAN",      bp:6e38,      pps:40960,  cv:0,     type:"pps", desc:"+40960 pts/s"},
+    {id:"madre_patria", icon:"🗺️",name:"Dueña de Venezuela",          bp:1.3e39,    pps:0,      cv:81920, type:"cv",  desc:"+81920 por clic"},
+    {id:"arepa_cosmica",icon:"🪐",name:"Arepa Cósmica Infinita ♾️",  bp:3e39,      pps:163840, cv:0,     type:"pps", desc:"+163840 pts/s"},
+  ]},
+];
+
+const BOSSES=[
+  {name:"Nicolás Maduro",emoji:"🤴",quote:"¡A por tus divisas, chamo! La guerra económica te encontró."},
+  {name:"La Montse",emoji:"😤",quote:"¡Todo MAL! ¡DESASTRE TOTAL! ¡Yo no sé qué hacéis aquí!"},
+  {name:"Donald Trompeta",emoji:"🎺",quote:"I will make your points great again! Believe me, so great!"},
+  {name:"Pedro Sanchetz",emoji:"🕴️",quote:"¡Os vais a enterar, queridos conciudadanos y conciudadanas!"},
+  {name:"El Jaime",emoji:"😈",quote:"¿Creíais que os libraríais de mí? JAJAJAJAJAAAA."},
+];
+
+// 67 LEVELS in 7 sections
+const SECTIONS=[
+  {from:1,to:10,sec:"Payico",names:["Payico","Payico Emocionado","Payuni","Payico en Paro","Payukito","Payo de Barrio","Payo Nivel 6","Payo Confundido","Payico Veterano","Payo Reconocido"]},
+  {from:11,to:20,sec:"Gitano",names:["Gitanico","Gitanillo","Gitano Junior","Gitano con Arte","Gitano de Barrio","Gitano Pro","Gitano con Carro","Gitano Máximo","Gitano Leyenda","Gitano Cósmico"]},
+  {from:21,to:30,sec:"Panchito",names:["Panchito","Panchito Repartidor","Panchito con Moto","Panchito Turbo","Panchito sin GPS","Panchito Máximo","Panchito Retirado","Panchito Consultor","Panchito CEO","Panchito del Año"]},
+  {from:31,to:40,sec:"Panchito con Papeles",names:["Panchito Bronze","Panchito Plata","Panchito Oro","Panchito Platino","Panchito Diamante","Panchito Esmeralda","Panchito Zafiro","Panchito Rubí","Panchito Titanio","Panchito Legendario"]},
+  {from:41,to:50,sec:"Panchito Español",names:["Panchito ES Bronze","Panchito ES Plata","Panchito ES Oro","Panchito ES Platino","Panchito ES Diamante","Panchito ES Esmeralda","Panchito ES Zafiro","Panchito ES Rubí","Panchito ES Titanio","Panchito ES Leyenda"]},
+  {from:51,to:60,sec:"Españolete",names:["Españolete Básico","Españolete Castizo","Españolete de Misa","Españolete con Finca","Españolete Pudiente","Españolete de Élite","Españolete Ilustrado","Españolete Noble","Españolete Conde","Gran Españolete"]},
+  {from:61,to:67,sec:"Clickador Pro de Mommys",names:["Clickador Junior Pro","Clickador Certificado","Clickador Élite","Clickador Master","Clickador Supremo","Clickador Inmortal","Mommy Máxima"]},
+];
+
+function getLvlInfo(n){ for(const s of SECTIONS) if(n>=s.from&&n<=s.to) return {sec:s.sec,name:s.names[n-s.from]}; return {sec:"???",name:"???"}; }
+
+const LEVELS_DEF=(()=>{
+  const arr=[]; let t=200;
+  const thr=[0]; for(let i=1;i<67;i++){thr.push(Math.floor(t));t*=1.85;}
+  for(let i=0;i<67;i++){const inf=getLvlInfo(i+1);arr.push({lvl:i+1,name:inf.name,sec:inf.sec,threshold:thr[i],mult:1+i*0.08});}
+  return arr;
+})();
+
+// STATE
+function defState(){return{pts:0,totalEarned:0,clicks:0,currentWorld:0,unlockedWorlds:[0],uCounts:{},uPrices:{},mommieBuffs:0,ocActive:false,ocCD:false,ocEnd:0,ocCdEnd:0,fzActive:false,fzCD:false,fzEnd:0,fzCdEnd:0,buffActive:false,buffEnd:0};}
+let G=defState(), musicOn=true;
+
+// AUDIO
+let audioCtx=null,musicInterval=null;
+const MNOTES=[261.63,293.66,329.63,349.23,392,440,493.88,523.25,587.33,659.25];
+const MMEL=[0,2,4,5,7,5,4,2,0,4,7,9,7,5,4,0]; let melIdx=0;
+function initAudio(){if(audioCtx)return;audioCtx=new(window.AudioContext||window.webkitAudioContext)();}
+function playNote(freq,dur,vol=0.13,type='square'){
+  if(!audioCtx||!musicOn)return;
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.connect(g);g.connect(audioCtx.destination);o.type=type;
+  o.frequency.setValueAtTime(freq,audioCtx.currentTime);
+  g.gain.setValueAtTime(vol,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+  o.start();o.stop(audioCtx.currentTime+dur);
+}
+function beat(){
+  if(!musicOn||!audioCtx)return;
+  const n=MNOTES[MMEL[melIdx%MMEL.length]];melIdx++;
+  playNote(n,0.15,0.09,'square');
+  if(melIdx%4===0)playNote(n/2,0.2,0.06,'sawtooth');
+  if(melIdx%8===0){const k=audioCtx.createOscillator(),kg=audioCtx.createGain();k.connect(kg);kg.connect(audioCtx.destination);k.type='sine';k.frequency.setValueAtTime(110,audioCtx.currentTime);k.frequency.exponentialRampToValueAtTime(40,audioCtx.currentTime+0.1);kg.gain.setValueAtTime(0.3,audioCtx.currentTime);kg.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.13);k.start();k.stop(audioCtx.currentTime+0.16);}
+}
+function startMusic(){if(musicInterval)return;musicInterval=setInterval(beat,240);}
+function stopMusic(){clearInterval(musicInterval);musicInterval=null;}
+function toggleMusic(){musicOn=!musicOn;if(musicOn){initAudio();startMusic();}else stopMusic();updateMusicBtns();}
+function updateMusicBtns(){const ic=musicOn?'🎵':'🔇',lb=musicOn?'Música: ON':'Música: OFF';document.getElementById('music-icon-intro').textContent=ic;document.getElementById('music-label-intro').textContent=lb;document.getElementById('hud-music-btn').textContent=ic;}
+
+// SAVE/LOAD
+function saveGame(){localStorage.setItem('mc3',JSON.stringify({pts:G.pts,totalEarned:G.totalEarned,clicks:G.clicks,currentWorld:G.currentWorld,unlockedWorlds:G.unlockedWorlds,uCounts:G.uCounts,uPrices:G.uPrices,mommieBuffs:G.mommieBuffs,musicOn}));}
+function loadGame(){const r=localStorage.getItem('mc3');if(!r)return;try{const s=JSON.parse(r);Object.assign(G,s);musicOn=s.musicOn!==undefined?s.musicOn:true;}catch(e){}}
+
+// HELPERS
+function fmtN(n){n=Math.floor(n);if(n>=1e15)return(n/1e15).toFixed(2)+'Qa';if(n>=1e12)return(n/1e12).toFixed(2)+'T';if(n>=1e9)return(n/1e9).toFixed(2)+'G';if(n>=1e6)return(n/1e6).toFixed(2)+'M';if(n>=1e3)return(n/1e3).toFixed(2)+'K';return n.toString();}
+function cW(){return WORLDS[G.currentWorld];}
+function uk(wid,uid){return wid+'_'+uid;}
+function uCnt(wid,uid){return G.uCounts[uk(wid,uid)]||0;}
+function uPrc(wid,uid,bp){const k=uk(wid,uid);return G.uPrices[k]!==undefined?G.uPrices[k]:bp;}
+function isInf(wid){return wid===YUSLANY;}
+function isMaxed(wid,uid){return !isInf(wid)&&uCnt(wid,uid)>=MAX_UPG;}
+function getLvl(){let ld=LEVELS_DEF[0];for(const l of LEVELS_DEF)if(G.totalEarned>=l.threshold)ld=l;return ld;}
+function getNextLvl(){const i=LEVELS_DEF.indexOf(getLvl());return LEVELS_DEF[i+1]||null;}
+function hasLastUpg(wid){const w=WORLDS[wid];const last=w.upgrades[w.upgrades.length-1];return uCnt(wid,last.id)>=1;}
+function getPPS(){let p=0;for(const w of WORLDS)for(const u of w.upgrades)p+=u.pps*(uCnt(w.id,u.id)||0);const lv=getLvl();p*=lv.mult;if(G.fzActive)p*=3;if(G.buffActive)p*=5;return p;}
+function getCVBonus(){let b=0;for(const w of WORLDS)for(const u of w.upgrades)b+=u.cv*(uCnt(w.id,u.id)||0);return b;}
+function getCV(){const lv=getLvl();let base=Math.max(1,getPPS()*0.05+1+getCVBonus())*lv.mult;if(G.ocActive)base*=2;if(G.buffActive)base*=5;return base;}
+
+// CLICK
+function doClick(){
+  if(bossActive){bossClick();return;}
+  const val=getCV();G.pts+=val;G.totalEarned+=val;G.clicks++;
+  const av=document.getElementById('avatar-circle');
+  av.classList.add('clicked');setTimeout(()=>av.classList.remove('clicked'),80);
+  const r=av.getBoundingClientRect();
+  spawnFloat(r.left+r.width/2+Math.random()*36-18,r.top+r.height/2+Math.random()*18-9,val);
+}
+document.getElementById('avatar-wrap').addEventListener('click',doClick);
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();doClick();}});
+
+function spawnFloat(cx,cy,val){
+  const w=cW(),px=w.particles[Math.floor(Math.random()*w.particles.length)];
+  const el=document.createElement('div');el.className='float-txt';el.style.color=w.accent;
+  el.style.left=(cx+Math.random()*26-13)+'px';el.style.top=(cy-8)+'px';
+  el.textContent=Math.random()<0.32?px:'+'+fmtN(val);
+  document.body.appendChild(el);el.addEventListener('animationend',()=>el.remove());
+  playNote(260+Math.random()*190,0.065,0.055,'triangle');
+}
+
+// SHOP
+function renderShop(){
+  const list=document.getElementById('shop-list');list.innerHTML='';
+  const w=cW();const isI=isInf(w.id);
+  for(const u of w.upgrades){
+    const cnt=uCnt(w.id,u.id);const mxd=isMaxed(w.id,u.id);
+    const price=mxd?0:uPrc(w.id,u.id,u.bp);const can=!mxd&&G.pts>=price;
+    const it=document.createElement('div');
+    it.className='shop-item '+(mxd?'maxed':can?'can-buy':'cant-buy');
+    it.dataset.wid=w.id;it.dataset.uid=u.id;
+    const cntLbl=isI?`×${cnt}`:`×${cnt}/${MAX_UPG}`;
+    const prcLbl=mxd?'✅ MÁXIMO':fmtN(price);
+    const ppsLbl=`+${u.pps||u.cv}pts/s`+(isI?' ∞':'');
+    const typeClass=u.type==='cv'?'type-cv':'type-pps';
+    const typeLabel=u.type==='cv'?'⚡ POR CLIC':'📈 PTS/SEG';
+    it.innerHTML=`
+      <div class="shop-item-icon">${u.icon}</div>
+      <div class="shop-item-info">
+        <div class="shop-item-name">${u.name}</div>
+        <div class="shop-item-desc">${u.desc}</div>
+        <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:2px">
+          <span class="type-badge ${typeClass}">${typeLabel}</span>
+          <span class="shop-item-count">${cntLbl}</span>
+        </div>
+      </div>
+      <div class="shop-item-price-col">
+        <div class="shop-item-price-label">Precio</div>
+        <div class="shop-item-price">${prcLbl}</div>
+      </div>`;
+    if(!mxd)it.addEventListener('click',()=>buyUpg(w.id,u.id,u.bp,u.name,u.icon));
+    list.appendChild(it);
+  }
+  const lastU=w.upgrades[w.upgrades.length-1];const gotLast=uCnt(w.id,lastU.id)>=1;
+  const wIdx=WORLDS.indexOf(w);
+  if(wIdx<WORLDS.length-1){
+    const n=document.createElement('div');n.className='unlock-notice';
+    n.textContent=gotLast?`✅ ¡"${lastU.name}" comprado! Siguiente mundo desbloqueado.`:`🔒 Compra "${lastU.name}" para desbloquear el siguiente mundo`;
+    list.appendChild(n);
+  } else {
+    const n=document.createElement('div');n.className='unlock-notice';
+    n.textContent='👑 Estás en el mundo final. ¡Aquí todo es infinito, igual que el hambre!';
+    list.appendChild(n);
+  }
+  document.getElementById('shop-pps').textContent='+'+fmtN(getPPS())+' pts/s';
+}
+
+const funBuy=["¡Gasto justificado!","Esto lo aprueba Xavi.","¡Inversión del siglo!","La hacienda no lo sabe.","Mamá estaría orgullosa.","¡Eso sí que es progresar!","¡Toma ya, Trompeta!","¡Maduro llorando en un rincón!"];
+function buyUpg(wid,uid,bp,name,icon){
+  if(isMaxed(wid,uid)){toast('🏆 ¡Ya no puedes comprar más de esto! (aunque quisieras)','warn');return;}
+  const price=uPrc(wid,uid,bp);
+  if(G.pts<price){toast('😅 Faltan '+fmtN(price-G.pts)+' pts. ¡A clickear, que no se hace solo!','warn');return;}
+  G.pts-=price;const k=uk(wid,uid);G.uCounts[k]=(G.uCounts[k]||0)+1;
+  G.uPrices[k]=Math.ceil(price*(isInf(wid)?1.12:1.15));
+  toast(`${icon} ${name} — ${funBuy[Math.floor(Math.random()*funBuy.length)]}`,'ok');
+  playNote(500,0.1,0.13,'sine');
+  checkWorldUnlock(wid);renderShop();
+}
+
+function checkWorldUnlock(wid){
+  const next=wid+1;if(next>=WORLDS.length||G.unlockedWorlds.includes(next))return;
+  if(hasLastUpg(wid)){G.unlockedWorlds.push(next);toast(`🌍 ¡Mundo desbloqueado: ${WORLDS[next].name}! ¡Esto se pone interesante!`,'info');playNote(880,0.22,0.18,'sine');renderWorlds();}
+}
+
+// WORLDS
+function renderWorlds(){
+  const grid=document.getElementById('worlds-grid');grid.innerHTML='';
+  WORLDS.forEach((w,i)=>{
+    const unl=G.unlockedWorlds.includes(i),isCur=i===G.currentWorld;
+    const btn=document.createElement('button');
+    btn.className='world-btn '+(isCur?'current':unl?'unlocked':'locked');
+    const st=isCur?'✓ Aquí':unl?'✓ Libre':'🔒';
+    btn.innerHTML=`<div class="world-btn-icon">${w.emoji}</div><div class="world-btn-name">${w.person}</div><div class="world-btn-cost">${st}</div>`;
+    btn.addEventListener('click',()=>{ if(i===G.currentWorld)return;if(unl)switchWorld(i);else toast('🔒 Compra la última mejora del mundo anterior.','warn'); });
+    grid.appendChild(btn);
+  });
+}
+
+function switchWorld(i){
+  G.currentWorld=i;applyTheme();renderShop();renderWorlds();
+  const w=WORLDS[i];document.getElementById('world-title').textContent=`${w.emoji} Mundo ${i+1} — ${w.name}`;
+  document.getElementById('avatar-circle').textContent=w.emoji;
+  const enter=["¡Saludos desde este reino!","¡Bienvenida, clickeadora suprema!","¡El caos te espera!","¡Aquí se producen puntos!"];
+  toast(`${w.emoji} ${w.name}: ${enter[Math.floor(Math.random()*enter.length)]}`,'info');
+}
+
+function applyTheme(){
+  const w=cW();document.documentElement.style.setProperty('--accent',w.accent);document.documentElement.style.setProperty('--accent2',w.accent2);
+  document.getElementById('game-bg').style.background=`radial-gradient(ellipse at 50% 30%,${w.bg2} 0%,${w.bg1} 70%)`;
+}
+
+// SKILLS
+const OC_D=10000,OC_CD=60000,FZ_D=8000,FZ_CD=90000;
+function activateOvercharge(){if(G.ocActive||G.ocCD){toast('⚡ Maria Juana está en cooldown. Déjala descansar.','warn');return;}G.ocActive=true;G.ocEnd=Date.now()+OC_D;document.getElementById('btn-overcharge').classList.add('active-skill');toast('⚡ ¡MARIA JUANA ACTIVADA! Clics ×2 por 10s. El teclado llora.','warn');playNote(440,0.12,0.16,'square');}
+function activateFrenzy(){if(G.fzActive||G.fzCD){toast('🔥 Tussy está recuperándose del trauma.','warn');return;}G.fzActive=true;G.fzEnd=Date.now()+FZ_D;document.getElementById('btn-frenzy').classList.add('active-skill');toast('🔥 ¡TUSSY DESATADA! PPS ×3 por 8s. Los servidores sufren.','warn');playNote(550,0.12,0.16,'sawtooth');}
+function updateSkills(now){
+  const ocB=document.getElementById('btn-overcharge'),ocS=document.getElementById('oc-status'),ocBar=document.getElementById('oc-bar');
+  if(G.ocActive){const l=G.ocEnd-now;if(l<=0){G.ocActive=false;G.ocCD=true;G.ocCdEnd=now+OC_CD;ocB.classList.remove('active-skill');}else{ocS.textContent=Math.ceil(l/1000)+'s';ocBar.style.width=(l/OC_D*100)+'%';}}
+  else if(G.ocCD){const l=G.ocCdEnd-now;if(l<=0){G.ocCD=false;ocB.classList.remove('on-cd');ocS.textContent='Clic ×2 / 10s';ocBar.style.width='0%';}else{ocB.classList.add('on-cd');ocS.textContent='CD:'+Math.ceil(l/1000)+'s';ocBar.style.width=(l/OC_CD*100)+'%';}}
+  else{ocB.classList.remove('on-cd');ocBar.style.width='0%';}
+  const fzB=document.getElementById('btn-frenzy'),fzS=document.getElementById('fz-status'),fzBar=document.getElementById('fz-bar');
+  if(G.fzActive){const l=G.fzEnd-now;if(l<=0){G.fzActive=false;G.fzCD=true;G.fzCdEnd=now+FZ_CD;fzB.classList.remove('active-skill');}else{fzS.textContent=Math.ceil(l/1000)+'s';fzBar.style.width=(l/FZ_D*100)+'%';}}
+  else if(G.fzCD){const l=G.fzCdEnd-now;if(l<=0){G.fzCD=false;fzB.classList.remove('on-cd');fzS.textContent='PPS ×3 / 8s';fzBar.style.width='0%';}else{fzB.classList.add('on-cd');fzS.textContent='CD:'+Math.ceil(l/1000)+'s';fzBar.style.width=(l/FZ_CD*100)+'%';}}
+  else{fzB.classList.remove('on-cd');fzBar.style.width='0%';}
+}
+
+// BUFF
+const BUFF_D=30000;
+function activateBuff(){G.buffActive=true;G.buffEnd=Date.now()+BUFF_D;G.mommieBuffs++;const b=document.getElementById('buff-banner');b.classList.add('visible');setTimeout(()=>b.classList.remove('visible'),BUFF_D);}
+function updateBuff(now){if(G.buffActive){const l=G.buffEnd-now;if(l<=0){G.buffActive=false;document.getElementById('buff-timer').textContent='—';}else document.getElementById('buff-timer').textContent=Math.ceil(l/1000)+'s';}}
+
+// BOSS — FAIR: max 35 clicks, 15 seconds, always beatable
+let bossActive=false,bossTmr=null,bossData=null,bossDone=0,bossNeeded=25,bossLeft=15,bossInterval=null;
+function scheduleBoss(){const d=45000+Math.random()*30000;bossTmr=setTimeout(()=>{if(!bossActive&&Math.random()<0.25)spawnBoss();scheduleBoss();},d);}
+function spawnBoss(){
+  if(bossActive)return;bossActive=true;
+  bossData=BOSSES[Math.floor(Math.random()*BOSSES.length)];
+  // Scale: starts at 20, max 35, always with 15 seconds — always achievable (avg 2.3 clicks/s)
+  bossNeeded=Math.min(35,20+Math.floor(getLvl().lvl/10));
+  bossDone=0;bossLeft=15;
+  document.getElementById('boss-avatar-el').textContent=bossData.emoji;
+  document.getElementById('boss-name-el').textContent=bossData.name;
+  document.getElementById('boss-quote-el').textContent='"'+bossData.quote+'"';
+  document.getElementById('boss-banner-text').textContent=`⚠️ ¡PELIGRO! ${bossData.name} viene a por tus ahorros ⚠️`;
+  document.getElementById('boss-prog').style.width='0%';
+  document.getElementById('boss-timer-el').textContent='15s';
+  document.getElementById('boss-clicks-el').textContent=`0 / ${bossNeeded} clics`;
+  document.getElementById('boss-overlay').classList.add('visible');
+  bossInterval=setInterval(()=>{bossLeft--;document.getElementById('boss-timer-el').textContent=bossLeft+'s';if(bossLeft<=0)bossDefeat();},1000);
+  const arr=["¡Sale de la televisión!","¡Apareció del twitter!","¡Interrumpe el clickeo!","¡Viene sin avisar como siempre!"];
+  toast(`😱 ¡${bossData.name}! ${arr[Math.floor(Math.random()*arr.length)]}`,'error');
+  playNote(80,0.35,0.25,'sawtooth');
+}
+function bossClick(){if(!bossActive)return;bossDone++;playNote(370+bossDone*9,0.05,0.09,'square');const p=Math.min(100,bossDone/bossNeeded*100);document.getElementById('boss-prog').style.width=p+'%';document.getElementById('boss-clicks-el').textContent=`${bossDone} / ${bossNeeded} clics`;if(bossDone>=bossNeeded)bossVictory();}
+function bossVictory(){clearInterval(bossInterval);bossActive=false;document.getElementById('boss-overlay').classList.remove('visible');activateBuff();const w=["¡Huye llorando!","¡Derrotado épicamente!","¡Se fue sin despedirse!","¡Le diste su merecido!"];toast(`🏆 ¡${bossData.name} derrotado! ${w[Math.floor(Math.random()*w.length)]} — BUFF ×5 por 30s 🎉`,'ok');playNote(880,0.28,0.2,'sine');}
+function bossDefeat(){clearInterval(bossInterval);bossActive=false;document.getElementById('boss-overlay').classList.remove('visible');const lost=G.pts;G.pts=0;const t=["Se fue riéndose.","Dijo 'Gracias, chamo'.","Y ni se despidió.","Se llevó los muebles también."];toast(`💀 ${bossData.name} te robó ${fmtN(lost)} pts. ${t[Math.floor(Math.random()*t.length)]}`,'error');playNote(100,0.65,0.22,'sawtooth');}
+
+// HUD
+let _lLvl=1;
+function updateHUD(){
+  const lv=getLvl(),nx=getNextLvl(),pps=getPPS(),cv=getCV();
+  document.getElementById('pts-value').textContent=fmtN(G.pts);
+  document.getElementById('pps-value').textContent='+'+fmtN(pps)+' pts/seg';
+  document.getElementById('click-val').textContent=fmtN(cv);
+  document.getElementById('hud-pts').textContent=fmtN(G.pts);
+  document.getElementById('hud-total').textContent=fmtN(G.totalEarned);
+  document.getElementById('hud-clicks').textContent=fmtN(G.clicks);
+  document.getElementById('hud-buffs').textContent=G.mommieBuffs;
+  document.getElementById('prog-label-l').textContent=`Nv ${lv.lvl}: ${lv.name}`;
+  document.getElementById('section-label').textContent=`Sección: ${lv.sec}`;
+  if(nx){const p=Math.min(100,(G.totalEarned-lv.threshold)/(nx.threshold-lv.threshold)*100);document.getElementById('prog-fill').style.width=p+'%';document.getElementById('prog-label-r').textContent=fmtN(nx.threshold)+' pts';}
+  else{document.getElementById('prog-fill').style.width='100%';document.getElementById('prog-label-r').textContent='👑 MOMMY MÁXIMA';}
+  if(lv.lvl!==_lLvl){_lLvl=lv.lvl;const fl=["¡Ya eres leyenda en este pueblo!","¡Xavi asciende contigo (sin querer)!","¡La familia está orgullosa!","¡Hasta Trompeta te respeta ya!"];toast(`🎉 Nv ${lv.lvl}: ${lv.name}! ${fl[Math.floor(Math.random()*fl.length)]}`,'ok');playNote(660,0.16,0.16,'sine');}
+  document.querySelectorAll('.shop-item').forEach(el=>{const wid=parseInt(el.dataset.wid),uid=el.dataset.uid;const w2=WORLDS[wid],u=w2.upgrades.find(x=>x.id===uid);if(!u||isMaxed(wid,uid))return;const pr=uPrc(wid,uid,u.bp);el.classList.toggle('can-buy',G.pts>=pr);el.classList.toggle('cant-buy',G.pts<pr);el.querySelector('.shop-item-price').textContent=fmtN(pr);});
+}
+
+// TOAST
+function toast(msg,type){const a=document.getElementById('notif-area');const el=document.createElement('div');el.className='notif-toast '+(type||'');el.textContent=msg;a.appendChild(el);setTimeout(()=>el.remove(),3200);}
+
+// GAME LOOP
+let lastTick=Date.now(),saveTick=0;
+function gameLoop(){const now=Date.now(),dt=(now-lastTick)/1000;lastTick=now;const inc=getPPS()*dt;G.pts+=inc;G.totalEarned+=inc;updateSkills(now);updateBuff(now);updateHUD();saveTick+=dt;if(saveTick>=10){saveGame();saveTick=0;}requestAnimationFrame(gameLoop);}
+
+// INTRO
+function setupIntro(){
+  const pp=document.getElementById('intro-particles');const all=WORLDS.flatMap(w=>w.particles);
+  for(let i=0;i<28;i++){const el=document.createElement('div');el.className='intro-particle';el.textContent=all[Math.floor(Math.random()*all.length)];el.style.left=Math.random()*100+'vw';el.style.top=Math.random()*100+'vh';el.style.animationDuration=(7+Math.random()*14)+'s';el.style.animationDelay=(Math.random()*10)+'s';el.style.fontSize=(1+Math.random()*2)+'rem';pp.appendChild(el);}
+  const row=document.getElementById('intro-avatars');WORLDS.forEach(w=>{const el=document.createElement('div');el.className='intro-avatar';el.textContent=w.emoji;el.title=w.name;row.appendChild(el);});
+}
+
+// START
+document.getElementById('btn-play').addEventListener('click',()=>{
+  initAudio();if(musicOn)startMusic();
+  document.getElementById('intro-screen').classList.remove('active');
+  document.getElementById('game-screen').classList.add('active');
+  applyTheme();renderShop();renderWorlds();scheduleBoss();
+  const wel=["¡Bienvenida, clickeadora profesional!","¡El mundo tiembla ante tus dedos!","¡Que empiece el caos organizado!","¡67 niveles te esperan, campeona!"];
+  toast('🎀 '+wel[Math.floor(Math.random()*wel.length)],'info');
+});
+document.getElementById('btn-music-intro').addEventListener('click',()=>{initAudio();toggleMusic();});
+document.getElementById('hud-music-btn').addEventListener('click',()=>{initAudio();toggleMusic();});
+
+loadGame();setupIntro();updateMusicBtns();_lLvl=getLvl().lvl;window.addEventListener('beforeunload',saveGame);requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
